@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>🌞 Summer Clock — What's the time?</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #e8f8ff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
+            padding: 15px;
+        }
+        .game-wrapper {
+            width: 100%;
+            max-width: 650px;
+            text-align: center;
+        }
+        h1 {
+            font-size: clamp(20px, 2.8vw, 28px);
+            color: #e67e22;
+            margin-bottom: 4px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #d4eafc;
+            border-radius: 4px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #4ecdc4;
+            border-radius: 4px;
+            transition: width 0.4s;
+        }
+        .score-display {
+            font-size: 14px;
+            font-weight: 700;
+            color: #555;
+            margin-bottom: 4px;
+        }
+        .clock-container {
+            position: relative;
+            width: 70%;
+            aspect-ratio: 1/1;
+            margin: 0 auto;
+            display: inline-block;
+        }
+        .clock-face {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: contain;
+            z-index: 1;
+        }
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            z-index: 3;
+            pointer-events: none;
+        }
+        .hour-hand {
+            width: 20%;
+            height: 28%;
+            transform: translate(-50%, 0) rotate(0deg);
+            filter: drop-shadow(0 0 8px rgba(160, 100, 240, 0.95));
+        }
+        .minute-hand {
+            width: 10%;
+            height: 32%;
+            transform: translate(-50%, 0) rotate(0deg);
+            filter: drop-shadow(0 0 8px rgba(140, 80, 230, 0.95));
+        }
+        .center-dot {
+            position: absolute;
+            width: 5%;
+            aspect-ratio: 1/1;
+            background: #e67e22;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            pointer-events: none;
+        }
+        .question-text {
+            font-size: clamp(16px, 2.2vw, 20px);
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 8px 0;
+            min-height: 28px;
+        }
+        .answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .btn-answer {
+            padding: 12px 8px;
+            border-radius: 20px;
+            border: none;
+            font-size: clamp(14px, 1.8vw, 17px);
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            color: white;
+            transition: 0.15s;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+        }
+        .btn-answer:active { transform: scale(0.95); }
+        .btn-a { background: #ff6b8a; }
+        .btn-b { background: #4ecdc4; }
+        .btn-c { background: #f39c12; }
+        .btn-d { background: #a29bfe; }
+        .btn-answer.correct-flash { animation: correctPulse 0.6s ease; background: #27ae60 !important; }
+        .btn-answer.wrong-shake { animation: shake 0.5s ease; }
+        @keyframes correctPulse {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .feedback {
+            font-size: clamp(15px, 2vw, 19px);
+            font-weight: 700;
+            min-height: 26px;
+            margin-top: 6px;
+        }
+        .feedback.correct { color: #27ae60; }
+        .feedback.wrong { color: #e74c3c; }
+        .btn-next {
+            display: none;
+            margin: 10px auto 0;
+            padding: 12px 30px;
+            border-radius: 25px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            color: white;
+            background: #27ae60;
+        }
+        .btn-next.show { display: inline-block; }
+        .btn-restart {
+            display: none;
+            margin: 10px auto 0;
+            padding: 12px 30px;
+            border-radius: 25px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            color: white;
+            background: #3498db;
+        }
+        .btn-restart.show { display: inline-block; }
+        .confetti-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+        .confetti-piece {
+            position: absolute;
+            top: -40px;
+            font-size: 22px;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+        @media (max-width: 500px) {
+            .clock-container { width: 80%; }
+            .answers { grid-template-columns: 1fr 1fr; gap: 6px; }
+            .btn-answer { padding: 10px 6px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <h1>🌞 What's the time?</h1>
+    <div class="score-display" id="scoreDisplay">Score: 0 / 0</div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    
+    <div class="clock-container" id="clockContainer">
+        <img class="clock-face" src="clock-face.png" alt="Clock" onerror="this.src='clock-face.jpg'">
+        <img class="hand hour-hand" src="hour-hand.png" alt="Hour" id="hourHand" onerror="this.src='hour-hand.jpg'">
+        <img class="hand minute-hand" src="minute-hand.png" alt="Minute" id="minuteHand" onerror="this.src='minute-hand.jpg'">
+        <div class="center-dot"></div>
+    </div>
+    
+    <div class="question-text" id="questionText"></div>
+    <div class="answers" id="answersArea"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Next ➡️</button>
+    <button class="btn-restart" id="btnRestart" onclick="restartGame()">🔄 Play Again</button>
+</div>
+
+<audio id="tickSound" preload="auto" src="tick.mp3"></audio>
+<audio id="stopSound" preload="auto" src="stop.mp3"></audio>
+<audio id="correctSound" preload="auto" src="correct.mp3"></audio>
+<audio id="wrongSound" preload="auto" src="wrong.mp3"></audio>
+<audio id="fanfare" preload="auto" src="fanfare.mp3"></audio>
+
+<script>
+    // ====== GAME DATA ======
+    const totalQuestions = 50;
+    let questions = [];
+    let currentQ = 0;
+    let score = 0;
+    let lockInput = false;
+    let tickInterval = null;
+    let currentCorrectAnswer = '';
+
+    const hourHand = document.getElementById('hourHand');
+    const minuteHand = document.getElementById('minuteHand');
+    const questionText = document.getElementById('questionText');
+    const answersArea = document.getElementById('answersArea');
+    const feedback = document.getElementById('feedback');
+    const btnNext = document.getElementById('btnNext');
+    const btnRestart = document.getElementById('btnRestart');
+    const progressFill = document.getElementById('progressFill');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+
+    // ====== SPEECH ======
+    function speak(text) {
+        if (!('speechSynthesis' in window)) return;
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.8;
+        u.pitch = 1.0;
+        speechSynthesis.speak(u);
+    }
+
+    // ====== SOUNDS ======
+    function playSound(id) {
+        const a = document.getElementById(id);
+        if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+    }
+
+    function playTick() {
+        const tick = document.getElementById('tickSound');
+        if (tick) { tick.volume = 0.25; tick.currentTime = 0; tick.play().catch(() => {}); }
+    }
+
+    function startTicking() {
+        stopTicking();
+        tickInterval = setInterval(() => playTick(), 500);
+    }
+
+    function stopTicking() {
+        if (tickInterval) {
+            clearInterval(tickInterval);
+            tickInterval = null;
+        }
+    }
+
+    // ====== SET TIME ON CLOCK ======
+    function setClockHands(hours, minutes) {
+        const hourAngle = (hours % 12) * 30 + minutes * 0.5;
+        const minuteAngle = minutes * 6;
+        hourHand.style.transition = 'none';
+        minuteHand.style.transition = 'none';
+        hourHand.style.transform = `translate(-50%, 0) rotate(${hourAngle}deg)`;
+        minuteHand.style.transform = `translate(-50%, 0) rotate(${minuteAngle}deg)`;
+    }
+
+    // ====== SMOOTH ANIMATE CLOCK ======
+    function animateClock(finalHours, finalMinutes, callback) {
+        startTicking();
+        const finalHourAngle = (finalHours % 12) * 30 + finalMinutes * 0.5;
+        const finalMinuteAngle = finalMinutes * 6;
+        const totalDuration = 2000;
+        const startTime = performance.now();
+        
+        let startHourAngle = 0;
+        let startMinuteAngle = 0;
+        
+        const hourMatch = hourHand.style.transform.match(/rotate\(([-\d.]+)deg\)/);
+        if (hourMatch) startHourAngle = parseFloat(hourMatch[1]);
+        const minuteMatch = minuteHand.style.transform.match(/rotate\(([-\d.]+)deg\)/);
+        if (minuteMatch) startMinuteAngle = parseFloat(minuteMatch[1]);
+        
+        let hourDelta = finalHourAngle - startHourAngle;
+        let minuteDelta = finalMinuteAngle - startMinuteAngle;
+        if (hourDelta < 0) hourDelta += 360;
+        if (minuteDelta < 0) minuteDelta += 360;
+        hourDelta += 720;
+        minuteDelta += 720;
+        
+        hourHand.style.transition = 'none';
+        minuteHand.style.transition = 'none';
+        
+        function step(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / totalDuration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            
+            hourHand.style.transform = `translate(-50%, 0) rotate(${startHourAngle + hourDelta * eased}deg)`;
+            minuteHand.style.transform = `translate(-50%, 0) rotate(${startMinuteAngle + minuteDelta * eased}deg)`;
+            
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            } else {
+                hourHand.style.transform = `translate(-50%, 0) rotate(${finalHourAngle}deg)`;
+                minuteHand.style.transform = `translate(-50%, 0) rotate(${finalMinuteAngle}deg)`;
+                stopTicking();
+                playSound('stopSound');
+                if (callback) callback();
+            }
+        }
+        
+        requestAnimationFrame(step);
+    }
+
+    // ====== GENERATE QUESTIONS ======
+    function generateTimeText(hours, minutes) {
+        if (minutes === 0) return `It's ${hours} o'clock`;
+        if (minutes === 30) return `It's half past ${hours}`;
+        if (minutes === 15) return `It's quarter past ${hours}`;
+        if (minutes === 45) return `It's quarter to ${(hours % 12) + 1}`;
+        if (minutes < 30) return `It's ${minutes} past ${hours}`;
+        const toHour = (hours % 12) + 1;
+        const toMin = 60 - minutes;
+        return `It's ${toMin} to ${toHour}`;
+    }
+
+    function generateAllQuestions() {
+        const qs = [];
+        const possibleTimes = [];
+        
+        for (let h = 1; h <= 12; h++) possibleTimes.push({ h, m: 0 });
+        for (let h = 1; h <= 12; h++) possibleTimes.push({ h, m: 30 });
+        for (let h = 1; h <= 12; h++) possibleTimes.push({ h, m: 15 });
+        for (let h = 1; h <= 12; h++) possibleTimes.push({ h, m: 45 });
+        for (let h = 1; h <= 12; h++) {
+            [5, 10, 20, 25].forEach(m => possibleTimes.push({ h, m }));
+        }
+        for (let h = 1; h <= 12; h++) {
+            [55, 50, 40, 35].forEach(m => possibleTimes.push({ h, m }));
+        }
+        
+        const shuffled = possibleTimes.sort(() => Math.random() - 0.5);
+        for (let i = 0; i < totalQuestions; i++) qs.push(shuffled[i % shuffled.length]);
+        return qs;
+    }
+
+    // ====== BUILD QUESTION ======
+    function buildQuestion() {
+        if (currentQ >= totalQuestions) { winGame(); return; }
+        
+        stopTicking(); // На всякий случай
+        lockInput = false;
+        feedback.textContent = '';
+        feedback.className = 'feedback';
+        btnNext.classList.remove('show');
+        btnRestart.classList.remove('show');
+        answersArea.innerHTML = '';
+        
+        const q = questions[currentQ];
+        currentCorrectAnswer = generateTimeText(q.h, q.m);
+        
+        progressFill.style.width = (currentQ / totalQuestions * 100) + '%';
+        scoreDisplay.textContent = `Score: ${score} / ${currentQ}`;
+        
+        // Запускаем часы сразу (без кнопки)
+        questionText.textContent = '';
+        animateClock(q.h, q.m, () => {
+            speak('What time is it?');
+            questionText.textContent = '🎤 What time is it?';
+            renderAnswers();
+        });
+    }
+
+    function renderAnswers() {
+        const wrongs = generateWrongAnswers();
+        const allAnswers = [currentCorrectAnswer, ...wrongs].sort(() => Math.random() - 0.5);
+        const labels = ['A', 'B', 'C', 'D'];
+        answersArea.innerHTML = '';
+        allAnswers.forEach((ans, i) => {
+            const btn = document.createElement('button');
+            btn.className = `btn-answer btn-${labels[i].toLowerCase()}`;
+            btn.textContent = `${labels[i]}) ${ans}`;
+            btn.addEventListener('click', () => checkAnswer(ans, btn));
+            answersArea.appendChild(btn);
+        });
+    }
+
+    function generateWrongAnswers() {
+        const wrongs = new Set();
+        const q = questions[currentQ];
+        while (wrongs.size < 3) {
+            let wh = Math.floor(Math.random() * 12) + 1;
+            let wm = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55][Math.floor(Math.random() * 12)];
+            if (wh === q.h && wm === q.m) continue;
+            const text = generateTimeText(wh, wm);
+            if (text !== currentCorrectAnswer) wrongs.add(text);
+        }
+        return Array.from(wrongs);
+    }
+
+    // ====== CHECK ANSWER ======
+    function checkAnswer(selected, btn) {
+        if (lockInput) return;
+        
+        if (selected === currentCorrectAnswer) {
+            lockInput = true;
+            score++;
+            playSound('correctSound');
+            btn.classList.add('correct-flash');
+            feedback.textContent = '✅ Correct! ' + currentCorrectAnswer;
+            feedback.className = 'feedback correct';
+            speak(currentCorrectAnswer);
+            scoreDisplay.textContent = `Score: ${score} / ${currentQ + 1}`;
+            btnNext.classList.add('show');
+        } else {
+            playSound('wrongSound');
+            btn.classList.add('wrong-shake');
+            setTimeout(() => btn.classList.remove('wrong-shake'), 500);
+            feedback.textContent = '❌ Try again!';
+            feedback.className = 'feedback wrong';
+        }
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        buildQuestion();
+    }
+
+    // ====== WIN ======
+    function winGame() {
+        stopTicking();
+        playSound('fanfare');
+        launchConfetti();
+        progressFill.style.width = '100%';
+        scoreDisplay.textContent = `Score: ${score} / ${totalQuestions}`;
+        questionText.textContent = '🎉 AMAZING! You know the time! 🌞';
+        answersArea.innerHTML = '';
+        feedback.textContent = '';
+        btnNext.classList.remove('show');
+        btnRestart.classList.add('show');
+        speak('Amazing! You know the time!');
+    }
+
+    function launchConfetti() {
+        const cc = document.createElement('div');
+        cc.className = 'confetti-container';
+        document.body.appendChild(cc);
+        const emojis = ['🌞','⭐','✨','🎉','💖','🌟','🕐','🏖️','🌊'];
+        for (let i = 0; i < 45; i++) {
+            const p = document.createElement('div');
+            p.className = 'confetti-piece';
+            p.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+            p.style.left = Math.random()*100+'%';
+            p.style.animationDuration = (Math.random()*2+2)+'s';
+            p.style.animationDelay = Math.random()*1.5+'s';
+            cc.appendChild(p);
+        }
+        setTimeout(() => cc.remove(), 4000);
+    }
+
+    function restartGame() {
+        stopTicking();
+        currentQ = 0;
+        score = 0;
+        questions = generateAllQuestions();
+        buildQuestion();
+    }
+
+    // ====== INIT (с кнопкой Let's Go только в начале) ======
+    function showStartButton() {
+        questionText.innerHTML = '<button class="btn-answer btn-a" onclick="startGame()" style="font-size:18px;padding:14px 36px;">🚀 Let\'s Go!</button>';
+    }
+
+    function startGame() {
+        questionText.textContent = '';
+        buildQuestion();
+    }
+
+    questions = generateAllQuestions();
+    showStartButton();
+</script>
+</body>
+</html>
