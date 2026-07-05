@@ -1,2 +1,0 @@
-# clock-game
-learn clock
